@@ -11,9 +11,11 @@ dependencies = ["torch>=2.6,<3"]
 
 [project.optional-dependencies]
 test = ["pytest>=8,<10", "numpy>=1.26"]
+pretrained = ["transformers>=4.57.6,<5", "safetensors>=0.4", "huggingface-hub>=0.26,<1"]
 
 [project.scripts]
 helix-demo = "helix.cli:main"
+helix-chat = "helix.chat:main"
 helix-hardware = "helix.hardware:main"
 
 [tool.setuptools.packages.find]
@@ -21,4 +23,4 @@ where = ["python"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-markers = ["gpu: requires NVIDIA CUDA hardware"]
+markers = ["gpu: requires NVIDIA CUDA hardware", "mps: requires Apple Metal GPU", "pretrained: full downloaded checkpoint integration (HELIX_TEST_PRETRAINED=1)"]
