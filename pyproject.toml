@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "helix-inference"
+version = "0.1.0"
+description = "A correctness-first transformer inference engine"
+requires-python = ">=3.10"
+dependencies = ["torch>=2.6,<3"]
+
+[project.optional-dependencies]
+test = ["pytest>=8,<10", "numpy>=1.26"]
+
+[project.scripts]
+helix-demo = "helix.cli:main"
+helix-hardware = "helix.hardware:main"
+
+[tool.setuptools.packages.find]
+where = ["python"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["gpu: requires NVIDIA CUDA hardware"]

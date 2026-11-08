@@ -1,0 +1,45 @@
+{
+  "kind": "uncached_single_request",
+  "recorded_at": "2026-11-08T02:20:36.004289+00:00",
+  "hardware": {
+    "os": "macOS-15.6-arm64-arm-64bit-Mach-O",
+    "machine": "arm64",
+    "python": "3.13.5",
+    "compiler": "Apple clang version 17.0.0 (clang-1700.0.13.5)\nTarget: arm64-apple-darwin24.6.0\nThread model: posix\nInstalledDir: /Library/Developer/CommandLineTools/usr/bin",
+    "cmake": "cmake version 4.2.3\n\nCMake suite maintained and supported by Kitware (kitware.com/cmake).",
+    "cuda_toolkit": null,
+    "nvidia_driver": null,
+    "cpu": "Apple M4 Pro",
+    "memory_bytes": 25769803776,
+    "vm_stat": "Mach Virtual Memory Statistics: (page size of 16384 bytes)\nPages free:                               33976.\nPages active:                            384898.\nPages inactive:                          378095.\nPages speculative:                         5811.\nPages throttled:                              0.\nPages wired down:                        213246.\nPages purgeable:                           6262.\n\"Translation faults\":                4975013312.\nPages copy-on-write:                   41900860.\nPages zero filled:                   2316163015.\nPages reactivated:                    882201418.\nPages purged:                          95962942.\nFile-backed pages:                       294943.\nAnonymous pages:                         473861.\nPages stored in compressor:             1495826.\nPages occupied by compressor:            513957.\nDecompressions:                       980475942.\nCompressions:                        1126520963.\nPageins:                               63773763.\nPageouts:                                972917.\nSwapins:                              114530626.\nSwapouts:                             136221537.",
+    "torch_version": "2.15.0",
+    "torch_cuda_build": null,
+    "cuda_available": false,
+    "mps_available": true,
+    "cuda_devices": []
+  },
+  "config": {
+    "vocab_size": 259,
+    "hidden_size": 64,
+    "num_heads": 4,
+    "num_layers": 2,
+    "intermediate_size": 128,
+    "max_seq_len": 256,
+    "rms_eps": 1e-05,
+    "rope_theta": 10000.0
+  },
+  "arguments": {
+    "device": "cpu",
+    "prompt_tokens": 32,
+    "output_tokens": 16,
+    "runs": 10,
+    "warmup": 3,
+    "threads": 1
+  },
+  "request_latency_ms_p50": 4.350291797891259,
+  "request_latency_ms_p95": 4.419292090460658,
+  "first_token_ms_median": 0.25735399685800076,
+  "subsequent_token_ms_median": 0.27218752074986696,
+  "output_tokens_per_second": 3672.5888183783045,
+  "cuda_peak_allocated_bytes": null
+}
