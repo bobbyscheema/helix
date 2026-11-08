@@ -16,7 +16,7 @@
 - [ ] GPT-2 adapter, tokenizer and pretrained checkpoint numerical parity.
 - [ ] Downloadable tiny GPT-2 integration test with pinned checkpoint revision.
 
-## Phase 2 — CUDA operators (requires NVIDIA access)
+## Original CUDA operator milestone — deferred until NVIDIA access
 - [ ] PyTorch custom operator integration, CPU dispatch and custom CUDA RMSNorm.
 - [ ] FP32/FP16/BF16 correctness and unsupported-layout/device checks.
 - [ ] CUDA sanitizer, event timings and operator baseline comparison.
@@ -44,6 +44,26 @@
 - [ ] Select and measure chunked prefill/fusion/graphs against equivalent outputs.
 - [ ] Demonstrate reproducible improvements; retain regression coverage.
 
-Owner choices: learning GPU systems; GPT-2; no remote GPU yet; correctness first;
+Original owner choices: learning GPU systems; GPT-2; no remote GPU yet; correctness first;
 8K future context goal; under 1B parameters; automatic downloads allowed;
 PyTorch custom operators; Python plus optional FastAPI; MIT.
+
+
+## Phase 2 revision — real model inference on Apple Silicon
+
+The current request prioritizes Qwen2.5-0.5B-Instruct and MPS over GPT-2/CUDA.
+
+- [x] Inspect prior implementation and local MPS availability.
+- [x] Own Qwen2 GQA, half-split RoPE, biased QKV, RMSNorm, SwiGLU and tied head.
+- [x] Strict safetensors loading, meta construction, pinned revision and real tokenizer.
+- [x] CPU and MPS execution with explicit dtype/unsupported-operator policy.
+- [x] Preallocated contiguous KV with positions, chunk masks, ownership and rollback.
+- [x] Cached greedy decode, multiple EOS IDs, cleanup and uncached comparison path.
+- [x] Interactive chat with history, UTF-8 streaming, /reset and /exit.
+- [x] TTFT, total/decode throughput, KV bytes and explicitly labeled memory counters.
+- [x] Offline small-model parity/cache tests and opt-in full-checkpoint reference tests.
+- [x] MPS cached/uncached fixed-workload benchmark with identical output tokens.
+- [x] Limitations and reproducible validation/benchmark commands.
+- [ ] Continuous request scheduler and optional FastAPI serving.
+- [ ] Paged allocation/attention, persistent prefix reuse, and custom accelerator kernels.
+- [ ] NVIDIA hardware validation; no CUDA kernel or CUDA speedup claim.

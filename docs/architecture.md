@@ -1,101 +1,114 @@
 # HELIX architecture
 
-## Scope and status
+## Current implementation
 
-HELIX is a learning-focused inference engine implemented directly on foundational
-PyTorch/C++/CUDA libraries. Phase 0 and the tiny-model portion of Phase 1 run
-locally. No third-party inference server is involved. There is no production
-readiness claim. The first pretrained target is GPT-2, under 1B parameters.
-An 8K context is a future engine capacity goal, not a supported GPT-2 feature.
+HELIX owns the model forward pass, KV data, greedy generation and device policy.
+PyTorch supplies tensor operators, SDPA and GEMM. Hugging Face Hub and
+Safetensors supply checkpoint files; Transformers supplies the tokenizer/chat
+template and a test-only model oracle. No external inference server or external
+model execution is called from the production path.
 
-## Data flow
+Current data flow:
 
-Current: token IDs → greedy generation → Executor.logits → tiny transformer → logits.
+```text
+Terminal / Python → pretrained loader + tokenizer → generate(Executor)
+  → prompt prefill → request KV cache
+  → one-token decode → request KV cache → logits → greedy token → output
+```
 
-Planned: Python/FastAPI request → scheduler → prefill/decode work plan → executor
-→ operators and model weights → contiguous/paged KV storage. Completion events
-return to the scheduler, which owns request state and releases resources.
-Serving only translates requests/events; it never owns cache blocks or runs
-model math. C++ will own the performance-sensitive runtime, allocator, and
-scheduler as profiling and stable interfaces justify migrations.
+The original tiny FP32 model and independent numerical reference remain intact.
+The current pretrained target supersedes the earlier GPT-2 roadmap choice.
 
-## Component contracts
+## Contracts and invariants
 
-| Component | Public API | Responsibility and invariant |
+| Component | API | Responsibility / invariant |
 | --- | --- | --- |
-| ModelConfig | immutable validated dataclass | Positive dimensions, even integral head width, finite positive epsilon/theta |
-| TinyTransformer | deterministic(config, seed), forward(ids) | Nonempty int64 [B,T], T within capacity; FP32 [B,T,V] logits; causal attention |
-| TorchExecutor | logits(ids), config, device | Own model placement and evaluation/inference mode; explicit CPU/CUDA selection; FP32 only |
-| Generation | generate(executor, prompt, budget, eos) | One request; immutable result; validate capacity before execution; EOS included in output |
-| ByteTokenizer | encode(text), decode(ids) | UTF-8 bytes + 3, BOS=1, EOS=2; 0 reserved; generated invalid UTF-8 decodes with replacement |
-| Independent oracle | forward_reference(model, ids) | FP32 explicit causal softmax and pairwise RoPE; same weights, separately written math |
-| Native CPU reference | helix::rmsnorm | FP32 contiguous rows, caller-owned buffers; double reduction; CTest; not yet bound to Python |
-| Hardware report | inspect_hardware() | Report available tooling/devices without requiring NVIDIA tools |
+| QwenConfig | from_dict, frozen fields | Validate Qwen2 full attention, SiLU, ordinary RoPE, integral GQA dimensions |
+| Qwen2Transformer | forward(ids, cache=None, last_only=False) | HELIX RMSNorm, GQA, half-split RoPE, SwiGLU, residuals, tied head; FP32 logits |
+| Loader | load_weights, load_pretrained | Strict key/shape loading, tied weight identity, pinned safetensors, correct tokenizer and EOS list |
+| PretrainedEngine | encode_chat, decode, executor | Coordinate model assets; use checkpoint's chat template |
+| TorchExecutor | logits, next_logits, create_cache | Own placement/precision; expose explicit request KV handles; no hidden request state |
+| ContiguousKVCache | begin, write, commit, rollback, reset, close | Fixed allocation; publish length after all layers; reject overflow/foreign ownership |
+| generate | prompt, budget, EOS IDs, use_cache, on_token | Greedy loop; prefill once, then length-one forwards; always release cache |
+| Runtime | resolve_device, synchronize, memory_snapshot | CPU/MPS/CUDA selection and telemetry independent of model/scheduler |
+| Chat | helix-chat | Format history, display tokens, reset/exit; no model math |
 
-Executor is a structural Python Protocol. Future cached execution will add
-explicit prefill/decode methods and cache handles rather than smuggling state
-into logits(). TorchExecutor currently takes ownership of model placement;
-callers must not mutate or move that model while using the executor.
+Executor's configuration contract contains only vocabulary and context capacity.
+The cache implementation is backend-independent PyTorch storage. A future CUDA
+executor can implement the same operations without changing chat, tokenization,
+or the generation loop. A future scheduler will own request handles and batching;
+no concurrent scheduler is implemented today. An executor/model may have multiple
+independent caches, but no thread-safety or simultaneous stream execution is
+promised. Callers must not mutate/move weights while requests are active.
 
-## Tiny architecture
+## Qwen2.5-0.5B-Instruct
 
-Defaults: vocabulary 259, width 64, 2 layers, 4 heads (dimension 16), FFN width
-128, capacity 256, RMS epsilon 1e-5, RoPE theta 10,000. There is no dropout,
-bias, grouped-query attention, padding, or tied embedding/head weights.
-Each layer computes x += attention(RMSNorm(x)), followed by
-x += down(SiLU(gate(RMSNorm(x))) * up(RMSNorm(x))). Attention uses packed QKV,
-adjacent-pair RoPE at absolute positions 0..T-1, scale 1/sqrt(head_dim), and
-causal PyTorch SDPA with dropout explicitly zero. Final RMSNorm precedes the
-language-model head. Initial weights are deterministic random weights, not
-trained language weights. The CLI demonstrates inference mechanics, not useful text.
+Pinned revision: `7ae557604adf67be50417f59c2c2f167def9a775`.
+[Published model configuration](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct/blob/7ae557604adf67be50417f59c2c2f167def9a775/config.json):
+24 layers, hidden width 896, FFN 4864, 14 query heads, 2 KV heads, head dimension
+64, vocabulary 151936, RMS epsilon 1e-6, RoPE theta 1,000,000, context capacity
+32768. Dense biased Q/K/V and bias-free output/FFN projections. Input embedding
+and output head share one parameter. RMSNorm precedes attention and FFN, and a
+final RMSNorm precedes the head. SwiGLU uses SiLU(gate) * up. RoPE rotates the
+first/second half of a head, unlike the tiny model's adjacent-pair convention.
+Checkpoint BF16 values are loaded as FP16 for MPS or FP32 for CPU.
 
-The implementation follows the [PyTorch SDPA contract](https://docs.pytorch.org/docs/2.15/generated/torch.nn.functional.scaled_dot_product_attention.html).
-Seeds reproduce initialization within the tested environment; exact cross-version
-or cross-device bit identity is not promised; see [PyTorch reproducibility](https://docs.pytorch.org/docs/2.15/notes/randomness.html).
+Only full attention without RoPE scaling or sliding windows is supported. Other
+Qwen2 configurations are structurally loadable if validated, but only this
+checkpoint has full-model validation. No Qwen3, MoE, multimodal or GPT-2 adapter
+is implemented. No remote code is trusted. One-file and indexed/sharded
+safetensors are supported and tested; missing/unexpected weights fail strictly.
 
-## Model support
+The loader instantiates modules on the meta device and assigns checkpoint tensors,
+avoiding a second randomly initialized full-size model. A missing tied head entry
+is reconstructed from the embedding; inconsistent separately stored head weights
+are rejected. The head is re-tied after assignment. Tokenizer and generation EOS
+configuration come from the same snapshot. Generation deliberately uses greedy
+argmax, not the checkpoint's default sampling/repetition-penalty settings.
 
-Only the tiny architecture above is implemented. GPT-2 needs its own adapter:
-learned position embeddings, LayerNorm, biased projections, GELU FFN, compatible
-weight transposes and tied head, plus the correct BPE tokenizer. Standard
-[GPT-2 configuration](https://huggingface.co/openai-community/gpt2/blob/main/config.json)
-has 1,024 positions. Raising a config integer to 8,192 does not extend a
-pretrained learned position table or establish long-context quality. Select or
-train an explicit extension before claiming 8K pretrained support. Downloads are
-allowed by the project owner; keep ordinary unit tests offline and put model
-integration downloads in a separately selectable test path.
+## Cached attention
 
-## Correctness and resource assumptions
+Storage is [layers, K/V, batch, KV-heads, capacity, head-dimension]. K is rotated
+before storage. Current position equals committed cache length. Queries use
+absolute positions starting at that length. Pure prefill uses causal SDPA.
+A length-one decode uses no causal mask, since all visible cached keys are valid.
+An appended multi-token chunk uses an explicit absolute-position mask; SDPA's
+upper-left non-square causal convention would otherwise hide valid prefix keys.
+GQA currently expands KV heads for SDPA rather than requiring a backend-specific
+GQA kernel. Only KV heads are stored persistently. This expansion is a known
+bandwidth/allocation optimization opportunity.
 
-No KV cache, scheduler, streaming, sampling, or HTTP server exists yet. Batched
-forward accepts equal-length unpadded sequences; generation accepts one sequence.
-Full-prefix recomputation is deliberate. Prompt plus maximum output must fit
-capacity; zero output is valid. An EOS already in the prompt does not terminate
-generation. Lowest token ID wins argmax ties. There is no hidden device fallback:
-requesting unavailable CUDA fails. MPS is detected but not an execution backend.
-FP16/BF16 must wait for validated backend-specific tolerances.
+A cache append has a private pending count; writes cannot change the committed
+length. Full model success commits the append; synchronous failures roll back
+publication. The tail can then be overwritten. Rollback does not repair fatal
+asynchronous device faults. Cache buffers never grow or concatenate on decode.
+Generation reserves prompt + output budget up front and closes the cache on EOS,
+length, exceptions or consumer interruption. No K/V is shared between requests.
 
-Reference tests cover full logits, prefix causality, sequence independence,
-normalization, RoPE, greedy tokens, EOS, bounds, and initialization RNG isolation.
-FP32 CPU logit tolerance is rtol=1e-5, atol=2e-6. Optional GPU comparison uses
-rtol=1e-4, atol=1e-5 and skips without NVIDIA hardware.
+Generation projects only the final hidden position to the large vocabulary, so
+prefill avoids materializing [prompt length, vocabulary] logits. logits() remains
+a full-logit API for correctness tests. Equal-length unpadded model batches are
+supported; public generation remains a single request. Padding and heterogeneous
+batch attention masks are not implemented.
 
-## GPU evolution
+## Backend and roadmap
 
-1. Add GPT-2 loading and independent checkpoint parity, preserving the tiny oracle.
-2. Register RMSNorm CUDA through PyTorch custom operators, preserving CPU fallback;
-   test zero/odd widths, strides, dtypes and sanitizer results on an actual GPU.
-   GPT-2 uses LayerNorm, so RMSNorm is initially a tiny-model learning operator.
-3. Add contiguous KV ownership and incremental RoPE positions; compare every step
-   with full-prefix logits. Use PyTorch/cuBLAS GEMM rather than custom GEMM.
-4. Implement transactional block allocation and real paged K/V tensor storage.
-5. Introduce scheduler state transitions and continuous admission; execute real
-   batches before claiming throughput improvements.
-6. Add block-table-aware attention with an explicit gather fallback first, then
-   a custom CUDA decode kernel and numerical/block-boundary tests.
-7. Expose Python/FastAPI and measured queue/TTFT/inter-token metrics. Profile
-   prefill and decode separately; only then select fusion, streams, or graphs.
+MPS and CPU FP32/FP16 use the same model logic. Device selection is explicit or
+`auto` (CUDA → MPS → CPU). CUDA uses ordinary PyTorch operators but remains
+unvalidated locally. No automatic CPU operator fallback is allowed on MPS.
+See [Apple Silicon notes](apple-silicon.md) for precision and validation limits.
 
-Remote Linux NVIDIA hardware is required for CUDA compilation/runtime validation,
-Compute Sanitizer, and Nsight. There is currently no remote GPU. Never label
-CPU or Apple GPU measurements as CUDA results or infer a CUDA speedup from them.
+Next steps: profile the real cached path, implement scheduler admission/lifecycle,
+then paged ownership plus block-aware attention. Retain this contiguous path as
+the oracle. On NVIDIA access, introduce registered CUDA operators, sanitizer
+checks and profiler evidence before claiming kernel performance. Keep library
+GEMM. Serving will translate requests/events and remain separate from execution.
+
+## Tiny baseline retained
+
+Tiny defaults: vocabulary 259, width 64, 2 layers, 4 heads, FFN 128, context 256,
+RMS epsilon 1e-5, theta 10000, adjacent-pair RoPE, bias-free projections, untied
+head, no dropout. ByteTokenizer is only for that random-weight model. Tiny
+execution is FP32 and uncached; it retains the independently written explicit
+attention oracle. FP32 CPU tolerances: rtol=1e-5, atol=2e-6. Initialization restores
+CPU RNG state. Exact cross-version/device bit identity is not promised.

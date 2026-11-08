@@ -1,0 +1,60 @@
+{
+  "recorded_at": "2026-11-08T02:36:32.846229+00:00",
+  "revision": "7ae557604adf67be50417f59c2c2f167def9a775",
+  "torch": "2.15.0",
+  "device": "cpu",
+  "dtype": "float32",
+  "reference": "Transformers Qwen2ForCausalLM",
+  "reference_attention": "eager",
+  "prompts": [
+    {
+      "prompt": "What is the capital of France? Answer in one sentence.",
+      "prompt_tokens": 31,
+      "logit_max_abs_error": 0.0001678466796875,
+      "logit_mean_abs_error": 1.155560585175408e-05,
+      "rtol": 0.0002,
+      "atol": 0.0002,
+      "tokens_match_reference_and_uncached": true,
+      "output_token_ids": [
+        785,
+        6722,
+        315,
+        9625,
+        374,
+        12095,
+        13,
+        151645
+      ],
+      "text": "The capital of France is Paris."
+    },
+    {
+      "prompt": "What is 2 + 2? Answer briefly.",
+      "prompt_tokens": 30,
+      "logit_max_abs_error": 0.0001704692840576172,
+      "logit_mean_abs_error": 1.0673160431906581e-05,
+      "rtol": 0.0002,
+      "atol": 0.0002,
+      "tokens_match_reference_and_uncached": true,
+      "output_token_ids": [
+        19,
+        151645
+      ],
+      "text": "4"
+    },
+    {
+      "prompt": "用中文说你好。",
+      "prompt_tokens": 24,
+      "logit_max_abs_error": 0.0001423358917236328,
+      "logit_mean_abs_error": 1.1877346878463868e-05,
+      "rtol": 0.0002,
+      "atol": 0.0002,
+      "tokens_match_reference_and_uncached": true,
+      "output_token_ids": [
+        108386,
+        6313,
+        151645
+      ],
+      "text": "你好！"
+    }
+  ]
+}

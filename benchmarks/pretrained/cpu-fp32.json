@@ -1,0 +1,192 @@
+{
+  "recorded_at": "2026-11-08T02:36:19.634387+00:00",
+  "hardware": {
+    "os": "macOS-15.6-arm64-arm-64bit-Mach-O",
+    "machine": "arm64",
+    "python": "3.13.5",
+    "compiler": "Apple clang version 17.0.0 (clang-1700.0.13.5)\nTarget: arm64-apple-darwin24.6.0\nThread model: posix\nInstalledDir: /Library/Developer/CommandLineTools/usr/bin",
+    "cmake": "cmake version 4.2.3\n\nCMake suite maintained and supported by Kitware (kitware.com/cmake).",
+    "cuda_toolkit": null,
+    "nvidia_driver": null,
+    "cpu": "Apple M4 Pro",
+    "memory_bytes": 25769803776,
+    "vm_stat": "Mach Virtual Memory Statistics: (page size of 16384 bytes)\nPages free:                              139174.\nPages active:                            397793.\nPages inactive:                          391184.\nPages speculative:                         5651.\nPages throttled:                              0.\nPages wired down:                        219630.\nPages purgeable:                           7387.\n\"Translation faults\":                4983198724.\nPages copy-on-write:                   41988541.\nPages zero filled:                   2321165895.\nPages reactivated:                    883370542.\nPages purged:                          96039452.\nFile-backed pages:                       181816.\nAnonymous pages:                         612812.\nPages stored in compressor:             1522290.\nPages occupied by compressor:            376840.\nDecompressions:                       982101788.\nCompressions:                        1128446220.\nPageins:                               64015412.\nPageouts:                                974607.\nSwapins:                              114530993.\nSwapouts:                             136379905.",
+    "torch_version": "2.15.0",
+    "torch_cuda_build": null,
+    "cuda_available": false,
+    "mps_available": true,
+    "cuda_devices": []
+  },
+  "arguments": {
+    "device": "cpu",
+    "dtype": "float32",
+    "output_tokens": 64,
+    "runs": 3,
+    "warmup": 1,
+    "threads": 4,
+    "prompt": "Explain how a CPU and a GPU differ, and why caching previous attention keys and values helps a language model generate text. Give concrete examples.",
+    "local_files_only": true
+  },
+  "revision": "7ae557604adf67be50417f59c2c2f167def9a775",
+  "dtype": "torch.float32",
+  "model_config": {
+    "vocab_size": 151936,
+    "hidden_size": 896,
+    "num_heads": 14,
+    "num_kv_heads": 2,
+    "num_layers": 24,
+    "intermediate_size": 4864,
+    "max_seq_len": 32768,
+    "rms_eps": 1e-06,
+    "rope_theta": 1000000.0,
+    "tie_word_embeddings": true
+  },
+  "prompt_token_count": 48,
+  "output_token_ids": [
+    32,
+    13940,
+    323,
+    264,
+    22670,
+    525,
+    1378,
+    2155,
+    4494,
+    315,
+    24231,
+    11773,
+    1483,
+    304,
+    6366,
+    5942,
+    13,
+    576,
+    13940,
+    374,
+    279,
+    8622,
+    8692,
+    4982,
+    11,
+    892,
+    374,
+    8480,
+    369,
+    30220,
+    11221,
+    323,
+    16380,
+    28117,
+    13,
+    576,
+    22670,
+    11,
+    389,
+    279,
+    1008,
+    1424,
+    11,
+    374,
+    264,
+    27076,
+    943,
+    315,
+    13940,
+    429,
+    374,
+    6188,
+    311,
+    3705,
+    9079,
+    429,
+    1373,
+    264,
+    3460,
+    3311,
+    315,
+    8692,
+    2355,
+    11
+  ],
+  "output_text": "A CPU and a GPU are two different types of computing hardware used in computer systems. The CPU is the central processing unit, which is responsible for executing instructions and performing calculations. The GPU, on the other hand, is a specialized type of CPU that is designed to handle tasks that require a large amount of processing power,",
+  "cases": {
+    "uncached": {
+      "samples": [
+        {
+          "elapsed_seconds": 4.6855943750124425,
+          "time_to_first_token_seconds": 0.05570545908994973,
+          "output_tokens_per_second": 13.65888612580342,
+          "decode_tokens_per_second": 13.607308204379063,
+          "cache_bytes": 0,
+          "memory": {
+            "process_peak_rss_bytes": 3334094848
+          }
+        },
+        {
+          "elapsed_seconds": 4.696427792077884,
+          "time_to_first_token_seconds": 0.0583729580976069,
+          "output_tokens_per_second": 13.627378687256233,
+          "decode_tokens_per_second": 13.583364625740321,
+          "cache_bytes": 0,
+          "memory": {
+            "process_peak_rss_bytes": 3334094848
+          }
+        },
+        {
+          "elapsed_seconds": 4.768247208092362,
+          "time_to_first_token_seconds": 0.05581950000487268,
+          "output_tokens_per_second": 13.422122890646971,
+          "decode_tokens_per_second": 13.368985494729175,
+          "cache_bytes": 0,
+          "memory": {
+            "process_peak_rss_bytes": 3334094848
+          }
+        }
+      ],
+      "median_elapsed_seconds": 4.696427792077884,
+      "median_ttft_seconds": 0.05581950000487268,
+      "median_output_tokens_per_second": 13.627378687256233,
+      "median_decode_tokens_per_second": 13.583364625740321
+    },
+    "cached": {
+      "samples": [
+        {
+          "elapsed_seconds": 1.1423325829673558,
+          "time_to_first_token_seconds": 0.06528729200363159,
+          "output_tokens_per_second": 56.025715237634,
+          "decode_tokens_per_second": 58.4946879541133,
+          "cache_bytes": 2752512,
+          "memory": {
+            "process_peak_rss_bytes": 3334094848
+          }
+        },
+        {
+          "elapsed_seconds": 1.129068624926731,
+          "time_to_first_token_seconds": 0.06060674996115267,
+          "output_tokens_per_second": 56.68388846085699,
+          "decode_tokens_per_second": 58.96451295037216,
+          "cache_bytes": 2752512,
+          "memory": {
+            "process_peak_rss_bytes": 3334094848
+          }
+        },
+        {
+          "elapsed_seconds": 1.1256987499073148,
+          "time_to_first_token_seconds": 0.058155749924480915,
+          "output_tokens_per_second": 56.85357650549891,
+          "decode_tokens_per_second": 59.015004441780675,
+          "cache_bytes": 2752512,
+          "memory": {
+            "process_peak_rss_bytes": 3334094848
+          }
+        }
+      ],
+      "median_elapsed_seconds": 1.129068624926731,
+      "median_ttft_seconds": 0.06060674996115267,
+      "median_output_tokens_per_second": 56.68388846085699,
+      "median_decode_tokens_per_second": 58.96451295037216
+    }
+  },
+  "cached_speedup": 4.159559205165807,
+  "notes": "Batch/concurrency=1; fixed token budget, EOS disabled; initialization/download/tokenization excluded; cache allocation included. MPS memory is an end-of-generation snapshot with live KV, not a measured device peak. Process RSS is lifetime high-water mark."
+}

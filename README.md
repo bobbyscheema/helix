@@ -1,44 +1,80 @@
 # HELIX
 
-A learning-focused transformer inference engine built incrementally in Python,
-C++ and CUDA. The current baseline is a working tiny random-weight decoder with
-FP32 reference tests, greedy generation and CPU benchmarks. GPT-2 support, CUDA
-operators, KV caching and concurrent scheduling remain on the roadmap.
+A learning-focused transformer inference engine built directly on PyTorch,
+C++ and eventually CUDA. HELIX now runs **Qwen2.5-0.5B-Instruct on Apple Silicon
+MPS**, with its own transformer forward pass, contiguous KV cache and greedy
+decoding loop. Hugging Face provides downloads/tokenization and the test oracle;
+no external model's `generate()` or forward pass is used for HELIX inference.
 
-## Run locally
+## Run pretrained chat
 
 ```sh
 python3 -m venv .venv
 source .venv/bin/activate
-python -m pip install -e '.[test]'
+python -m pip install -e '.[test,pretrained]'
 helix-hardware
-helix-demo --prompt 'Hello HELIX' --max-new-tokens 16
-python examples/generate.py
+helix-chat --device mps
+```
+
+The first run downloads approximately 1 GB of weights plus tokenizer files at a
+pinned checkpoint revision. Commands: `/reset`, `/exit`. Multi-turn history uses
+the model's chat template. Each turn prefills history once, then decodes one
+new token at a time with KV caching. Partial UTF-8 tokens are buffered for display.
+
+```sh
+helix-chat --device mps --prompt 'What is the capital of France? Answer in one sentence.'
+helix-chat --device cpu --dtype float32 --prompt 'What is 2 + 2?'
+helix-chat --device mps --local-files-only --prompt 'Explain GPU memory.' --json
+```
+
+`auto` selects CUDA, then MPS, then CPU; the CLI defaults to `auto`. MPS defaults
+to FP16, CPU to FP32. Metrics on stderr show total/decode tokens per second,
+model TTFT, KV bytes, device tensor allocation and process peak RSS. `--no-cache`
+selects full-prefix recomputation for comparison. The default operational context
+cap is 8,192 tokens including the output budget; oversized conversations fail
+with an actionable error instead of silent truncation. Longer contexts have not
+been performance-validated.
+
+## Python API
+
+```python
+from helix import generate
+from helix.models.pretrained import load_pretrained
+
+engine = load_pretrained(device="mps")
+ids = engine.encode_chat([
+    {"role": "system", "content": "You are a helpful assistant."},
+    {"role": "user", "content": "Why does a KV cache help inference?"},
+])
+result = generate(engine.executor, ids, max_new_tokens=128,
+                  eos_token_id=engine.eos_token_ids)
+print(engine.decode(result.output_token_ids))
+print(result.metrics)
+```
+
+## Verify and benchmark
+
+```sh
 python -m pytest -q
+HELIX_TEST_PRETRAINED=1 python -m pytest -q tests/integration/test_pretrained_qwen.py
+python benchmarks/pretrained/benchmark.py --device mps --local-files-only
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build
 ctest --test-dir build --output-on-failure
-python benchmarks/latency/baseline.py --threads 1 --runs 10
 ```
 
-The demo prints generated token IDs and decoded bytes. Random weights produce
-arbitrary output, not useful language. No model download is needed. CPU is the
-default; `--device cuda` requires a CUDA-enabled PyTorch installation and NVIDIA
-hardware. MPS is detected but not supported by the executor. The local development
-machine is an ARM Mac; no CUDA testing or GPU speedup is claimed.
+Full checkpoint tests require the weights already downloaded. Ordinary tests are
+offline and use small configurations. MPS/CUDA tests skip when their hardware is
+unavailable. The original deterministic random-model demo remains available:
+`helix-demo --prompt 'Hello HELIX'`; its output is intentionally meaningless.
 
-```python
-from helix import TinyTransformer, TorchExecutor, generate
-executor = TorchExecutor(TinyTransformer.deterministic(seed=42))
-result = generate(executor, [1, 10, 20], max_new_tokens=8)
-print(result.output_token_ids)
-```
+Read [architecture](docs/architecture.md), [Apple Silicon validation and limitations](docs/apple-silicon.md),
+[milestones](docs/milestones.md), [memory](docs/memory-management.md),
+[scheduling](docs/scheduling.md), and [benchmarking](docs/benchmarking.md).
 
-Generation is single-request and recomputes the full prefix each step. It
-validates prompt plus output budget against capacity (256 by default). EOS is
-included in results. Only FP32 is currently supported.
-
-Read [architecture](docs/architecture.md), [milestones](docs/milestones.md),
-[design decisions](docs/design-decisions.md), [memory](docs/memory-management.md),
-[scheduling](docs/scheduling.md) and [benchmarking](docs/benchmarking.md).
-The project uses the MIT license. There is no production-readiness claim.
+Current limits: one generation request at a time, no continuous scheduler or HTTP
+server, no paged allocation, no custom Metal/CUDA kernels, no quantization or
+sampling, and no persistent KV reuse across chat turns. This is not production
+ready. Unsupported MPS operations fail explicitly; select CPU to retry. Hidden
+MPS CPU fallback is rejected. CUDA remains untested without NVIDIA hardware.
+MIT licensed.

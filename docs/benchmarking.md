@@ -1,6 +1,23 @@
 # Benchmarking
 
-## Reproduce the uncached baseline
+## Current pretrained benchmark
+
+```sh
+python benchmarks/pretrained/benchmark.py --device mps --local-files-only
+python benchmarks/pretrained/benchmark.py --device cpu --dtype float32 --local-files-only
+```
+
+This compares real Qwen2.5-0.5B-Instruct cached and full-prefix generation using
+identical token sequences within each backend/precision. It records raw runs,
+TTFT, total/decode throughput, cache bytes and clearly labeled memory counters.
+The saved MPS FP16 run measured 99.7 cached versus 36.2 uncached output tok/s
+(2.75x total-time speedup), with 48 prompt tokens and 64 output tokens. These
+numbers are an initial three-run observation, not a service-level guarantee.
+See [Apple Silicon results and limitations](apple-silicon.md) for full methodology,
+CPU results and links to JSON reports. The original tiny baseline below is
+retained as historical Phase 1 evidence and uses a different workload/model.
+
+## Historical Phase 1: reproduce the uncached tiny baseline
 
 ```sh
 source .venv/bin/activate
@@ -44,11 +61,11 @@ Apple M4 Pro, 24 GiB RAM, macOS 15.6, Python 3.13.5, PyTorch 2.15.0, FP32,
 
 These are tiny random-model CPU numbers on this machine, subject to background
 load and power state. They do not predict pretrained model throughput or CUDA
-performance. No optimized-vs-baseline speedup has been established.
+performance. No optimized-vs-baseline speedup was established in that Phase 1 observation.
 
 ## Validation and future comparisons
 
-Observed: `python -m pytest -q`: 36 passed, 1 CUDA test skipped. CMake Release
+Phase 1 observed: `python -m pytest -q`: 36 passed, 1 CUDA test skipped. CMake Release
 build plus CTest: 1 passed. CLI and Python example both generated token IDs.
 [Environment snapshot](environment.json) captures tools and memory statistics.
 `requirements-dev.lock` records the observed macOS dependency versions; it is not
@@ -57,7 +74,7 @@ a Linux CUDA lock. Install a suitable CUDA-enabled PyTorch on the remote target.
 For each future optimization, hold weights, tokens, output budget, precision,
 thread settings, batch/concurrency and device fixed. First establish logit/token
 parity, then compare warmed repeated measurements. Separate prefill from cached
-decode once the cache exists. Record arrival traces and completed output tokens
+decode; cache timings now exist for Qwen, while scheduler timings remain future work. Record arrival traces and completed output tokens
 for scheduler comparisons. Report queue time, TTFT, ITL, request p50/p95/p99,
 throughput, allocated/reserved GPU memory and cache occupancy. Use Nsight Systems
 for launches/streams and Nsight Compute for bandwidth/utilization when installed;

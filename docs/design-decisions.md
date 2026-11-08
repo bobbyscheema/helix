@@ -1,18 +1,29 @@
 # Design decisions
 
-- Start with a tiny random model and independent explicit-attention oracle. It is
-  fast to test and exposes masks/positions without downloads. GPT-2 is next,
-  requiring a separate model implementation; the tiny architecture is not GPT-2.
-- Use FP32 CPU as the correctness anchor. Detect MPS but defer its support to
-  avoid creating a second optimization project before NVIDIA work is possible.
-- Use SDPA and library GEMM initially. Full-prefix generation is intentionally
-  uncached so a cache optimization has a clear numerical/performance comparator.
-- Keep model math separate from request orchestration. No fake concurrency loop
-  or allocator without real K/V data is presented as completed functionality.
-- CMake builds a real C++ CPU reference; future CUDA dispatch uses the owner's
-  preferred PyTorch custom operators. Python does not currently call the C++ code.
-- Keep CUDA architectures configurable/detected by PyTorch on the target machine.
-- Initial capacity 256 keeps tests cheap. 8K is a future tested engine target;
-  GPT-2 checkpoint position limits remain authoritative.
-- Unit tests run offline. Automatic model downloads are authorized for selected
-  future checkpoint tests; versions/revisions and provenance must be recorded.
+- Preserve the tiny random model and independent oracle for cheap deterministic
+  tests. The selected real checkpoint is now Qwen2.5-0.5B-Instruct, superseding
+  the original GPT-2 preference per the Phase 2 request.
+- Implement Qwen2 model math ourselves with library tensor/SDPA/GEMM operations.
+  Transformers is a tokenizer and test oracle, not the production model executor.
+- Use FP16 MPS for Apple Silicon and FP32 CPU as the numerical anchor. Keep dtype
+  and device selection explicit. Reject hidden MPS fallback and unsupported
+  attention/RoPE configurations instead of silently changing model semantics.
+- Use a pinned snapshot, safetensors and meta-device construction with strict
+  state assignment. Keep the large tied vocabulary matrix physically shared.
+- Use a request-owned preallocated contiguous cache first. Transactional length
+  publication and cleanup come before paging or allocator complexity. Separate
+  cached and uncached paths permit numerical and performance comparison.
+- Use last-position vocabulary projection in generation to avoid unnecessarily
+  large prompt-logit tensors. Full logits remain available for validation.
+- Re-prefill chat history each turn; retain KV only within a turn. Persistent
+  conversational prefix reuse needs a separate lifetime and invalidation design.
+- Implement GQA with explicit KV-head expansion for portable SDPA compatibility.
+  Optimize that traffic only after profiling. No custom Metal kernels are claimed.
+- Separate device policy and explicit KV handles from orchestration so a future
+  CUDA executor or scheduler can preserve generation/tokenizer interfaces.
+- CMake retains the standalone C++17 CPU RMSNorm reference; Python does not call
+  it. Future CUDA operators use PyTorch custom operator registration. No CUDA
+  architecture is hardcoded and NVIDIA runtime validation remains pending.
+- Keep normal tests offline. Full downloaded-model tests require an explicit
+  environment flag and cached weights; automatic downloads remain authorized
+  when the user launches pretrained chat or benchmarking.

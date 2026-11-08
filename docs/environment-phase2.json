@@ -1,0 +1,17 @@
+{
+  "os": "macOS-15.6-arm64-arm-64bit-Mach-O",
+  "machine": "arm64",
+  "python": "3.13.5",
+  "compiler": "Apple clang version 17.0.0 (clang-1700.0.13.5)\nTarget: arm64-apple-darwin24.6.0\nThread model: posix\nInstalledDir: /Library/Developer/CommandLineTools/usr/bin",
+  "cmake": "cmake version 4.2.3\n\nCMake suite maintained and supported by Kitware (kitware.com/cmake).",
+  "cuda_toolkit": null,
+  "nvidia_driver": null,
+  "cpu": "Apple M4 Pro",
+  "memory_bytes": 25769803776,
+  "vm_stat": "Mach Virtual Memory Statistics: (page size of 16384 bytes)\nPages free:                              271735.\nPages active:                            328667.\nPages inactive:                          321973.\nPages speculative:                         5724.\nPages throttled:                              0.\nPages wired down:                        225840.\nPages purgeable:                           2169.\n\"Translation faults\":                4983262083.\nPages copy-on-write:                   41991367.\nPages zero filled:                   2321198436.\nPages reactivated:                    883370542.\nPages purged:                          96039452.\nFile-backed pages:                       181961.\nAnonymous pages:                         474403.\nPages stored in compressor:             1521176.\nPages occupied by compressor:            376461.\nDecompressions:                       982102898.\nCompressions:                        1128446220.\nPageins:                               64015559.\nPageouts:                                974607.\nSwapins:                              114531005.\nSwapouts:                             136379905.",
+  "torch_version": "2.15.0",
+  "torch_cuda_build": null,
+  "cuda_available": false,
+  "mps_available": true,
+  "cuda_devices": []
+}
