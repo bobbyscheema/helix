@@ -1,4 +1,4 @@
-# HELIX
+# [HELIX]([url](https://github.com/bobbyscheema/helix))
 
 A learning-focused transformer inference engine built directly on PyTorch,
 C++ and eventually CUDA. HELIX now runs **Qwen2.5-0.5B-Instruct on Apple Silicon
